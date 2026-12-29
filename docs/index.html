@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#0ea5e9" />
+    <title>Robot BipBop</title>
+    <link rel="manifest" href="manifest.json" />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤖</text></svg>" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <!-- PIN Lock Screen -->
+    <div id="pin-screen" class="pin-overlay">
+      <div class="pin-card">
+        <div class="pin-mascot">🤖</div>
+        <h1>Robot BipBop</h1>
+        <p class="pin-subtitle">Kontrol paneline girmek için şifreyi yaz</p>
+        <form id="pin-form" autocomplete="off">
+          <input
+            id="pin-input"
+            type="password"
+            inputmode="text"
+            placeholder="PIN / Şifre"
+            required
+          />
+          <button type="submit" id="pin-submit" class="btn btn-primary btn-lg">
+            Giriş Yap
+          </button>
+        </form>
+        <p id="pin-error" class="pin-error" role="alert"></p>
+      </div>
+    </div>
+
+    <!-- Main App -->
+    <div id="app" class="app hidden">
+      <header class="top-bar">
+        <div class="brand-row">
+          <div class="brand">
+            <span class="brand-icon" id="speaking-icon">🤖</span>
+            <span class="brand-title">BipBop</span>
+          </div>
+          <div class="header-actions">
+            <button id="bt-reconnect-btn" class="icon-btn" title="Bluetooth Yeniden Bağlan" aria-label="Bluetooth yeniden bağlan">
+              🔄
+            </button>
+            <button id="logout-btn" class="icon-btn" title="PIN Değiştir / Çıkış" aria-label="PIN değiştir">
+              🔒
+            </button>
+          </div>
+        </div>
+
+        <div class="status-pills">
+          <span id="pi-status-pill" class="pill pill-offline">
+            <span class="dot"></span> Pi Çevrimdışı
+          </span>
+          <span id="bt-status-pill" class="pill pill-offline">
+            🔊 BT Bekleniyor
+          </span>
+          <span id="speaking-pill" class="pill pill-speaking hidden">
+            🗣️ Konuşuyor
+          </span>
+        </div>
+
+        <div class="controls-row">
+          <div class="volume-wrap">
+            <span class="vol-label" id="vol-label">🔊 65%</span>
+            <input id="volume-slider" type="range" min="0" max="100" step="5" value="65" />
+          </div>
+          <button id="stop-btn" class="btn btn-danger">
+            ⏹ Durdur
+          </button>
+        </div>
+      </header>
+
+      <main class="main-content">
+        <!-- Quick Speak Box -->
+        <section class="card">
+          <form id="speak-form" class="speak-form">
+            <input
+              id="speak-input"
+              type="text"
+              placeholder="BipBop ne söylesin?"
+              enterkeyhint="send"
+              autocomplete="off"
+            />
+            <button type="submit" class="btn btn-primary speak-btn">
+              Söyle
+            </button>
+          </form>
+
+          <div class="toggle-row">
+            <label class="toggle-chip">
+              <input type="checkbox" id="toggle-robot" checked />
+              <span>🤖 Robot Sesi</span>
+            </label>
+            <label class="toggle-chip">
+              <input type="checkbox" id="toggle-beep" checked />
+              <span>🎵 Bip-Bop Giriş</span>
+            </label>
+          </div>
+        </section>
+
+        <!-- Sound Effects -->
+        <section class="card">
+          <h2 class="section-title">Ses Efektleri</h2>
+          <div class="chip-grid sfx-grid">
+            <button class="chip-btn sfx-btn" data-sfx="bip_bop">🤖 Bip-Bop</button>
+            <button class="chip-btn sfx-btn" data-sfx="laugh">😄 Gülme</button>
+            <button class="chip-btn sfx-btn" data-sfx="applause">👏 Alkış</button>
+            <button class="chip-btn sfx-btn" data-sfx="tada">🎉 Sürpriz</button>
+            <button class="chip-btn sfx-btn" data-sfx="bell">🔔 Zil</button>
+          </div>
+        </section>
+
+        <!-- Sense HAT Expressions -->
+        <section class="card">
+          <h2 class="section-title">Yüz İfadeleri</h2>
+          <div class="chip-grid face-grid">
+            <button class="chip-btn face-btn" data-face="happy">😊 Mutlu</button>
+            <button class="chip-btn face-btn" data-face="heart">❤️ Kalp</button>
+            <button class="chip-btn face-btn" data-face="star">🤩 Yıldız</button>
+            <button class="chip-btn face-btn" data-face="surprised">😮 Şaşkın</button>
+            <button class="chip-btn face-btn" data-face="sleepy">😴 Uykulu</button>
+            <button class="chip-btn face-btn" data-face="party">🌈 Parti</button>
+          </div>
+        </section>
+
+        <!-- Preset Phrases -->
+        <section class="card">
+          <div class="section-header">
+            <h2 class="section-title">Hazır Sözler</h2>
+            <div class="preset-tools">
+              <button id="edit-presets-btn" class="btn btn-ghost btn-sm">✏️ Düzenle</button>
+              <button id="add-preset-btn" class="btn btn-accent btn-sm">＋ Yeni</button>
+            </div>
+          </div>
+
+          <div id="category-tabs" class="category-tabs"></div>
+          <div id="preset-grid" class="preset-grid"></div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Add Preset Modal -->
+    <div id="add-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 id="modal-title">Yeni Hazır Söz Ekle</h3>
+          <button id="modal-close" class="icon-btn" aria-label="Kapat">✕</button>
+        </div>
+        <form id="add-preset-form" class="modal-form">
+          <label>
+            <span>Buton Adı (kısa)</span>
+            <input id="new-label" type="text" placeholder="Örn: İyi ki Doğdun" maxlength="28" required />
+          </label>
+          <label>
+            <span>Söyleyeceği Cümle</span>
+            <textarea id="new-text" rows="2" placeholder="Örn: İyi ki doğdun, çok mutlu yıllar!" required></textarea>
+          </label>
+          <div class="modal-row">
+            <label>
+              <span>Emoji</span>
+              <input id="new-emoji" type="text" value="💬" maxlength="4" />
+            </label>
+            <label>
+              <span>Kategori</span>
+              <select id="new-category">
+                <option value="Selamlaşma">Selamlaşma</option>
+                <option value="Oyun & Eğlence">Oyun & Eğlence</option>
+                <option value="Sınıf">Sınıf</option>
+                <option value="Vedalaşma">Vedalaşma</option>
+              </select>
+            </label>
+          </div>
+          <label>
+            <span>Konuşma Sonrası Yüz</span>
+            <select id="new-expression">
+              <option value="happy">😊 Mutlu</option>
+              <option value="heart">❤️ Kalp</option>
+              <option value="star">🤩 Yıldız</option>
+              <option value="surprised">😮 Şaşkın</option>
+              <option value="sleepy">😴 Uykulu</option>
+              <option value="party">🌈 Parti</option>
+            </select>
+          </label>
+          <div class="modal-actions">
+            <button type="button" id="modal-cancel" class="btn btn-ghost">İptal</button>
+            <button type="submit" class="btn btn-primary">Kaydet</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "_meta": {
+      ".read": false,
+      ".write": false
+    },
+    "bots": {
+      "$pinHash": {
+        ".read": "root.child('_meta/allowed/' + $pinHash).val() === true",
+        ".write": "root.child('_meta/allowed/' + $pinHash).val() === true"
+      }
+    }
+  }
+}

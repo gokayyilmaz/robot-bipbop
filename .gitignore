@@ -1,0 +1,11 @@
+# Robot config & generated assets
+pi/config.json
+pi/cache/
+pi/models/
+pi/sfx/
+venv/
+__pycache__/
+*.pyc
+.DS_Store
+.firebase/
+.firebaserc
