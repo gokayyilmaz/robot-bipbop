@@ -92,6 +92,9 @@ class BipBopRobot:
             except Exception as exc:
                 log.debug("Failed to publish status: %s", exc)
 
+    def _publish_status_async(self) -> None:
+        threading.Thread(target=self._publish_status, daemon=True).start()
+
     def _heartbeat_loop(self) -> None:
         while not self.stop_event.wait(15.0):
             self._publish_status()
@@ -114,18 +117,18 @@ class BipBopRobot:
         if ctype == "stop":
             self.audio.stop()
             self.face.set_idle()
-            self._publish_status()
+            self._publish_status_async()
             return
 
         if ctype == "volume":
             val = cmd.get("value", 65)
             self.audio.set_volume(int(val))
-            self._publish_status()
+            self._publish_status_async()
             return
 
         if ctype == "bt_reconnect":
             self.audio.ensure_bt_connected()
-            self._publish_status()
+            self._publish_status_async()
             return
 
         if ctype == "face":
@@ -143,9 +146,9 @@ class BipBopRobot:
             self.audio.clear_stop_flag()
             expr = SFX_EXPRESSIONS.get(name, "happy")
             self.face.show_expression(expr, duration=3.0)
-            self._publish_status()
+            self._publish_status_async()
             self.audio.play_wav(wav_path, mark_speaking=True)
-            self._publish_status()
+            self._publish_status_async()
             return
 
         if ctype == "speak":
@@ -176,11 +179,11 @@ class BipBopRobot:
 
             def on_start() -> None:
                 self.face.start_talking(envelope, fps=FaceController.FPS, after_expression=after_expr)
-                threading.Thread(target=self._publish_status, daemon=True).start()
+                self._publish_status_async()
 
             self.audio.play_wav(wav_path, on_start=on_start, mark_speaking=True)
             self.face.stop_talking()
-            self._publish_status()
+            self._publish_status_async()
 
     def _enqueue_command(self, cmd: Any, allow_stale: bool = False) -> None:
         if not isinstance(cmd, dict):
@@ -273,7 +276,7 @@ class BipBopRobot:
                     url,
                     headers={"Accept": "text/event-stream"},
                     stream=True,
-                    timeout=(10, 90),
+                    timeout=(10, 35),
                 ) as resp:
                     resp.raise_for_status()
                     self.firebase_connected = True
