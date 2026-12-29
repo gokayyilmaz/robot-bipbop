@@ -1,12 +1,12 @@
 {
   "firebase_db_url": "https://YOUR_PROJECT-default-rtdb.europe-west1.firebasedatabase.app",
   "pin_hash": "REPLACE_WITH_SHA256_OF_PIN",
-  "bt_mac": "00:9E:C8:F7:1A:79",
+  "bt_mac": "YOUR_BT_SPEAKER_MAC",
   "voice": "tr-TR-EmelNeural",
   "sense_rotation": 0,
-  "cache_dir": "/home/gokay/robot-bipbop/cache",
-  "sfx_dir": "/home/gokay/robot-bipbop/sfx",
-  "model_dir": "/home/gokay/robot-bipbop/models",
+  "cache_dir": "/home/pi/robot-bipbop/cache",
+  "sfx_dir": "/home/pi/robot-bipbop/sfx",
+  "model_dir": "/home/pi/robot-bipbop/models",
   "piper_model": "tr_TR-dfki-medium.onnx",
   "startup_announcement": "Merhaba çocuklar, ben Bipbop"
 }

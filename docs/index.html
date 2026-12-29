@@ -2,11 +2,12 @@
 <html lang="tr">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0ea5e9" />
     <title>Robot BipBop</title>
     <link rel="manifest" href="manifest.json" />
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤖</text></svg>" />
+    <link rel="apple-touch-icon" href="icon-192.png" />
+    <link rel="icon" type="image/png" href="icon-192.png" />
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
@@ -22,6 +23,7 @@
             type="password"
             inputmode="text"
             placeholder="PIN / Şifre"
+            aria-label="PIN veya şifre"
             required
           />
           <button type="submit" id="pin-submit" class="btn btn-primary btn-lg">
@@ -41,10 +43,10 @@
             <span class="brand-title">BipBop</span>
           </div>
           <div class="header-actions">
-            <button id="bt-reconnect-btn" class="icon-btn" title="Bluetooth Yeniden Bağlan" aria-label="Bluetooth yeniden bağlan">
+            <button type="button" id="bt-reconnect-btn" class="icon-btn" title="Bluetooth Yeniden Bağlan" aria-label="Bluetooth yeniden bağlan">
               🔄
             </button>
-            <button id="logout-btn" class="icon-btn" title="PIN Değiştir / Çıkış" aria-label="PIN değiştir">
+            <button type="button" id="logout-btn" class="icon-btn" title="PIN Değiştir / Çıkış" aria-label="PIN değiştir">
               🔒
             </button>
           </div>
@@ -69,10 +71,10 @@
 
         <div class="controls-row">
           <div class="volume-wrap">
-            <span class="vol-label" id="vol-label">🔊 65%</span>
-            <input id="volume-slider" type="range" min="0" max="100" step="5" value="65" />
+            <label for="volume-slider" class="vol-label" id="vol-label">🔊 65%</label>
+            <input id="volume-slider" type="range" min="0" max="100" step="5" value="65" aria-label="Ses seviyesi" />
           </div>
-          <button id="stop-btn" class="btn btn-danger">
+          <button type="button" id="stop-btn" class="btn btn-danger">
             ⏹ Durdur
           </button>
         </div>
@@ -86,8 +88,10 @@
               id="speak-input"
               type="text"
               placeholder="BipBop ne söylesin?"
+              aria-label="Söylenecek cümle"
               enterkeyhint="send"
               autocomplete="off"
+              maxlength="500"
             />
             <button type="submit" class="btn btn-primary speak-btn">
               Söyle
@@ -110,11 +114,11 @@
         <section class="card">
           <h2 class="section-title">Ses Efektleri</h2>
           <div class="chip-grid sfx-grid">
-            <button class="chip-btn sfx-btn" data-sfx="bip_bop">🤖 Bip-Bop</button>
-            <button class="chip-btn sfx-btn" data-sfx="laugh">😄 Gülme</button>
-            <button class="chip-btn sfx-btn" data-sfx="applause">👏 Alkış</button>
-            <button class="chip-btn sfx-btn" data-sfx="tada">🎉 Sürpriz</button>
-            <button class="chip-btn sfx-btn" data-sfx="bell">🔔 Zil</button>
+            <button type="button" class="chip-btn sfx-btn" data-sfx="bip_bop">🤖 Bip-Bop</button>
+            <button type="button" class="chip-btn sfx-btn" data-sfx="laugh">😄 Gülme</button>
+            <button type="button" class="chip-btn sfx-btn" data-sfx="applause">👏 Alkış</button>
+            <button type="button" class="chip-btn sfx-btn" data-sfx="tada">🎉 Sürpriz</button>
+            <button type="button" class="chip-btn sfx-btn" data-sfx="bell">🔔 Zil</button>
           </div>
         </section>
 
@@ -122,12 +126,12 @@
         <section class="card">
           <h2 class="section-title">Yüz İfadeleri</h2>
           <div class="chip-grid face-grid">
-            <button class="chip-btn face-btn" data-face="happy">😊 Mutlu</button>
-            <button class="chip-btn face-btn" data-face="heart">❤️ Kalp</button>
-            <button class="chip-btn face-btn" data-face="star">🤩 Yıldız</button>
-            <button class="chip-btn face-btn" data-face="surprised">😮 Şaşkın</button>
-            <button class="chip-btn face-btn" data-face="sleepy">😴 Uykulu</button>
-            <button class="chip-btn face-btn" data-face="party">🌈 Parti</button>
+            <button type="button" class="chip-btn face-btn" data-face="happy">😊 Mutlu</button>
+            <button type="button" class="chip-btn face-btn" data-face="heart">❤️ Kalp</button>
+            <button type="button" class="chip-btn face-btn" data-face="star">🤩 Yıldız</button>
+            <button type="button" class="chip-btn face-btn" data-face="surprised">😮 Şaşkın</button>
+            <button type="button" class="chip-btn face-btn" data-face="sleepy">😴 Uykulu</button>
+            <button type="button" class="chip-btn face-btn" data-face="party">🌈 Parti</button>
           </div>
         </section>
 
@@ -136,8 +140,8 @@
           <div class="section-header">
             <h2 class="section-title">Hazır Sözler</h2>
             <div class="preset-tools">
-              <button id="edit-presets-btn" class="btn btn-ghost btn-sm">✏️ Düzenle</button>
-              <button id="add-preset-btn" class="btn btn-accent btn-sm">＋ Yeni</button>
+              <button type="button" id="edit-presets-btn" class="btn btn-ghost btn-sm" aria-pressed="false">✏️ Düzenle</button>
+              <button type="button" id="add-preset-btn" class="btn btn-accent btn-sm">＋ Yeni</button>
             </div>
           </div>
 
@@ -152,33 +156,28 @@
       <div class="modal-card">
         <div class="modal-header">
           <h3 id="modal-title">Yeni Hazır Söz Ekle</h3>
-          <button id="modal-close" class="icon-btn" aria-label="Kapat">✕</button>
+          <button type="button" id="modal-close" class="icon-btn" aria-label="Kapat">✕</button>
         </div>
         <form id="add-preset-form" class="modal-form">
-          <label>
+          <label for="new-label">
             <span>Buton Adı (kısa)</span>
             <input id="new-label" type="text" placeholder="Örn: İyi ki Doğdun" maxlength="28" required />
           </label>
-          <label>
+          <label for="new-text">
             <span>Söyleyeceği Cümle</span>
-            <textarea id="new-text" rows="2" placeholder="Örn: İyi ki doğdun, çok mutlu yıllar!" required></textarea>
+            <textarea id="new-text" rows="2" placeholder="Örn: İyi ki doğdun, çok mutlu yıllar!" maxlength="500" required></textarea>
           </label>
           <div class="modal-row">
-            <label>
+            <label for="new-emoji">
               <span>Emoji</span>
-              <input id="new-emoji" type="text" value="💬" maxlength="4" />
+              <input id="new-emoji" type="text" value="💬" maxlength="12" />
             </label>
-            <label>
+            <label for="new-category">
               <span>Kategori</span>
-              <select id="new-category">
-                <option value="Selamlaşma">Selamlaşma</option>
-                <option value="Oyun & Eğlence">Oyun & Eğlence</option>
-                <option value="Sınıf">Sınıf</option>
-                <option value="Vedalaşma">Vedalaşma</option>
-              </select>
+              <select id="new-category"></select>
             </label>
           </div>
-          <label>
+          <label for="new-expression">
             <span>Konuşma Sonrası Yüz</span>
             <select id="new-expression">
               <option value="happy">😊 Mutlu</option>
@@ -191,7 +190,7 @@
           </label>
           <div class="modal-actions">
             <button type="button" id="modal-cancel" class="btn btn-ghost">İptal</button>
-            <button type="submit" class="btn btn-primary">Kaydet</button>
+            <button type="submit" id="modal-submit" class="btn btn-primary">Kaydet</button>
           </div>
         </form>
       </div>

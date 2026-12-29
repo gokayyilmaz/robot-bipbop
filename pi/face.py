@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import colorsys
 import logging
+import math
 import random
 import threading
 import time
@@ -59,7 +60,6 @@ class FaceController:
         self._talk_start = 0.0
         self._talk_fps = 15.0
         self._talk_after_expr: str | None = None
-        self._ready_until = 0.0
         self._wake_start = 0.0
         self._wake_until = 0.0
 
@@ -98,13 +98,13 @@ class FaceController:
     def set_sleeping(self) -> None:
         with self._lock:
             self._state = "sleeping"
-
-    def set_booting(self) -> None:
-        self.set_sleeping()
+            self._talk_after_expr = None
+            self._talk_envelope = []
 
     def set_idle(self) -> None:
         with self._lock:
             self._state = "idle"
+            self._talk_after_expr = None
             self._talk_envelope = []
 
     def show_waking(self, duration: float = 2.0) -> None:
@@ -113,11 +113,6 @@ class FaceController:
             self._state = "waking"
             self._wake_start = now
             self._wake_until = now + max(0.8, duration)
-
-    def show_ready(self, duration: float = 1.6) -> None:
-        with self._lock:
-            self._state = "ready"
-            self._ready_until = time.monotonic() + duration
 
     def show_expression(self, name: str, duration: float = 4.0) -> None:
         valid = {"happy", "heart", "star", "surprised", "sleepy", "party"}
@@ -140,6 +135,8 @@ class FaceController:
 
     def stop_talking(self) -> None:
         with self._lock:
+            if self._state != "talking":
+                return
             after = self._talk_after_expr
             self._talk_after_expr = None
             self._talk_envelope = []
@@ -147,7 +144,7 @@ class FaceController:
                 self._state = "expression"
                 self._expression = after
                 self._expression_until = time.monotonic() + 3.0
-            elif self._state == "talking":
+            else:
                 self._state = "idle"
 
     def _run(self) -> None:
@@ -170,27 +167,23 @@ class FaceController:
             state = self._state
             expr = self._expression
             expr_until = self._expression_until
-            ready_until = self._ready_until
+            wake_start = self._wake_start
+            wake_until = self._wake_until
             env = self._talk_envelope
             talk_start = self._talk_start
             talk_fps = self._talk_fps
 
-            if state == "ready" and now >= ready_until:
-                self._state = "idle"
-                state = "idle"
-            elif state == "waking" and now >= self._wake_until:
+            if state == "waking" and now >= wake_until:
                 self._state = "idle"
                 state = "idle"
             elif state == "expression" and now >= expr_until:
                 self._state = "idle"
                 state = "idle"
 
-        if state in ("sleeping", "booting"):
+        if state == "sleeping":
             return self._render_sleeping(now)
         if state == "waking":
-            return self._render_waking(now, self._wake_start, self._wake_until)
-        if state == "ready":
-            return self._render_ready()
+            return self._render_waking(now, wake_start, wake_until)
         if state == "talking":
             level = 0.0
             if env:
@@ -205,7 +198,7 @@ class FaceController:
     def _render_sleeping(self, now: float) -> list[RGB]:
         grid = _blank()
         # Gentle breathing intensity (~2.5s cycle)
-        breath = 0.65 + 0.35 * (0.5 + 0.5 * __import__("math").sin(now * 2.5))
+        breath = 0.65 + 0.35 * (0.5 + 0.5 * math.sin(now * 2.5))
         eye = (int(BLUE[0] * breath), int(BLUE[1] * breath), int(BLUE[2] * breath))
         mouth = (int(PURPLE[0] * breath), int(PURPLE[1] * breath), int(PURPLE[2] * breath))
 
@@ -286,39 +279,6 @@ class FaceController:
             _set(grid, 5, 5, GREEN)
             _set(grid, 6, 5, GREEN)
         return grid
-
-    def _render_booting(self, now: float) -> list[RGB]:
-        ring = [
-            (2, 1), (3, 1), (4, 1), (5, 1),
-            (6, 2), (6, 3), (6, 4), (6, 5),
-            (5, 6), (4, 6), (3, 6), (2, 6),
-            (1, 5), (1, 4), (1, 3), (1, 2),
-        ]
-        grid = _blank()
-        head = int(now * 10) % len(ring)
-        for offset in range(6):
-            idx = (head - offset) % len(ring)
-            x, y = ring[idx]
-            fade = 1.0 - offset / 6.0
-            hue = (now * 0.25 + offset * 0.05) % 1.0
-            r, g, b = colorsys.hsv_to_rgb(hue, 0.85, 0.85 * fade)
-            _set(grid, x, y, (int(r * 255), int(g * 255), int(b * 255)))
-        return grid
-
-    def _render_ready(self) -> list[RGB]:
-        return _draw_pattern(
-            [
-                "........",
-                ".......G",
-                "......GG",
-                ".....GG.",
-                "G...GG..",
-                "GG.GG...",
-                ".GGG....",
-                "..G.....",
-            ],
-            {"G": GREEN},
-        )
 
     def _render_idle(self, now: float) -> list[RGB]:
         if now >= self._next_blink:

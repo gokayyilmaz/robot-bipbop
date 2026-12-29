@@ -499,8 +499,13 @@ body {
   gap: 10px;
 }
 
-.preset-btn {
+.preset-item {
   position: relative;
+  display: flex;
+}
+
+.preset-btn {
+  width: 100%;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -521,6 +526,19 @@ body {
 .preset-btn:active {
   transform: scale(0.96);
   border-color: var(--primary);
+}
+
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .preset-emoji {
@@ -658,6 +676,13 @@ body {
   font-size: 0.88rem;
   font-weight: 600;
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+  max-width: calc(100vw - 32px);
+  text-align: center;
+}
+
+.toast.toast-error {
+  border-color: var(--danger);
+  color: #fecaca;
 }
 
 @media (min-width: 560px) {

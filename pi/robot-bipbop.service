@@ -1,6 +1,6 @@
 [Unit]
 Description=Robot BipBop Talking Robot Service
-After=pipewire.service wireplumber.service bluetooth.target
+After=pipewire.service wireplumber.service
 Wants=pipewire.service wireplumber.service
 
 [Service]

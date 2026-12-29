@@ -9,7 +9,162 @@
     "bots": {
       "$pinHash": {
         ".read": "root.child('_meta/allowed/' + $pinHash).val() === true",
-        ".write": "root.child('_meta/allowed/' + $pinHash).val() === true"
+        ".write": "root.child('_meta/allowed/' + $pinHash).val() === true",
+        "command": {
+          "id": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 100"
+          },
+          "type": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 32"
+          },
+          "text": {
+            ".validate": "newData.isString() && newData.val().length <= 500"
+          },
+          "name": {
+            ".validate": "newData.isString() && newData.val().length <= 64"
+          },
+          "expression": {
+            ".validate": "newData.isString() && newData.val().length <= 32"
+          },
+          "sfx": {
+            ".validate": "newData.isString() && newData.val().length <= 64"
+          },
+          "duration": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 60"
+          },
+          "value": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+          },
+          "robot_effect": {
+            ".validate": "newData.isBoolean()"
+          },
+          "intro_beep": {
+            ".validate": "newData.isBoolean()"
+          },
+          "ts": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "settings": {
+          "robot_effect": {
+            ".validate": "newData.isBoolean()"
+          },
+          "intro_beep": {
+            ".validate": "newData.isBoolean()"
+          },
+          "sfx_prefix": {
+            ".validate": "newData.isBoolean()"
+          },
+          "volume": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "presets": {
+          "$presetId": {
+            ".validate": "newData.hasChildren(['text'])",
+            "label": {
+              ".validate": "newData.isString() && newData.val().length <= 100"
+            },
+            "text": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 500"
+            },
+            "emoji": {
+              ".validate": "newData.isString() && newData.val().length <= 12"
+            },
+            "category": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 50"
+            },
+            "expression": {
+              ".validate": "newData.isString() && newData.val().length <= 32"
+            },
+            "order": {
+              ".validate": "newData.isNumber()"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "status": {
+          "online": {
+            ".validate": "newData.isBoolean()"
+          },
+          "bt_connected": {
+            ".validate": "newData.isBoolean()"
+          },
+          "bt_battery": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+          },
+          "bt_mac": {
+            ".validate": "newData.isString() && newData.val().length <= 32"
+          },
+          "firebase_connected": {
+            ".validate": "newData.isBoolean()"
+          },
+          "awake": {
+            ".validate": "newData.isBoolean()"
+          },
+          "asleep": {
+            ".validate": "newData.isBoolean()"
+          },
+          "speaking": {
+            ".validate": "newData.isBoolean()"
+          },
+          "volume": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+          },
+          "robot_effect": {
+            ".validate": "newData.isBoolean()"
+          },
+          "intro_beep": {
+            ".validate": "newData.isBoolean()"
+          },
+          "state": {
+            ".validate": "newData.isString() && newData.val().length <= 32"
+          },
+          "text": {
+            ".validate": "newData.isString() && newData.val().length <= 500"
+          },
+          "expression": {
+            ".validate": "newData.isString() && newData.val().length <= 32"
+          },
+          "last_engine": {
+            ".validate": "newData.isString() && newData.val().length <= 32"
+          },
+          "last_ack_id": {
+            ".validate": "newData.isString() && newData.val().length <= 100"
+          },
+          "last_error": {
+            ".validate": "newData.isString() && newData.val().length <= 300"
+          },
+          "updated_at": {
+            ".validate": "newData.isNumber()"
+          },
+          "hostname": {
+            ".validate": "newData.isString() && newData.val().length <= 100"
+          },
+          "wifi_ssid": {
+            ".validate": "newData.isString() && newData.val().length <= 100"
+          },
+          "ip": {
+            ".validate": "newData.isString() && newData.val().length <= 64"
+          },
+          "tts_backend": {
+            ".validate": "newData.isString() && newData.val().length <= 32"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
       }
     }
   }
