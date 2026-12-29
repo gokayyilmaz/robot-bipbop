@@ -71,7 +71,7 @@ class BipBopRobot:
             cache_dir=config.get("cache_dir", str(Path.home() / "robot-bipbop" / "cache")),
             model_dir=config.get("model_dir", str(Path.home() / "robot-bipbop" / "models")),
             voice=config.get("voice", "tr-TR-EmelNeural"),
-            piper_model=config.get("piper_model", "tr_TR-fahrettin-medium.onnx"),
+            piper_model=config.get("piper_model", "tr_TR-dfki-medium.onnx"),
         )
 
     def _publish_status(self) -> None:

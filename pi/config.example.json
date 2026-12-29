@@ -7,6 +7,6 @@
   "cache_dir": "/home/gokay/robot-bipbop/cache",
   "sfx_dir": "/home/gokay/robot-bipbop/sfx",
   "model_dir": "/home/gokay/robot-bipbop/models",
-  "piper_model": "tr_TR-fahrettin-medium.onnx",
+  "piper_model": "tr_TR-dfki-medium.onnx",
   "startup_announcement": "Bip bop! Merhaba, ben hazırım!"
 }

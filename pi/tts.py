@@ -30,7 +30,7 @@ class TTSEngine:
         cache_dir: str,
         model_dir: str,
         voice: str = "tr-TR-EmelNeural",
-        piper_model: str = "tr_TR-fahrettin-medium.onnx",
+        piper_model: str = "tr_TR-dfki-medium.onnx",
     ) -> None:
         self.cache_dir = Path(cache_dir)
         self.cache_dir.mkdir(parents=True, exist_ok=True)

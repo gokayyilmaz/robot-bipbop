@@ -20,15 +20,15 @@ fi
 "$VENV_DIR/bin/pip" install -r "$PI_DIR/requirements.txt"
 
 echo "=== Downloading Turkish Piper TTS model ==="
-MODEL_NAME="tr_TR-fahrettin-medium.onnx"
-MODEL_URL="https://huggingface.co/rhasspy/piper-voices/resolve/main/tr/tr_TR/fahrettin/medium/tr_TR-fahrettin-medium.onnx"
-CONFIG_URL="https://huggingface.co/rhasspy/piper-voices/resolve/main/tr/tr_TR/fahrettin/medium/tr_TR-fahrettin-medium.onnx.json"
+MODEL_NAME="tr_TR-dfki-medium.onnx"
+MODEL_URL="https://huggingface.co/rhasspy/piper-voices/resolve/main/tr/tr_TR/dfki/medium/tr_TR-dfki-medium.onnx"
+CONFIG_URL="https://huggingface.co/rhasspy/piper-voices/resolve/main/tr/tr_TR/dfki/medium/tr_TR-dfki-medium.onnx.json"
 
 if [ ! -s "$MODEL_DIR/$MODEL_NAME" ] || [ "$(stat -c%s "$MODEL_DIR/$MODEL_NAME")" -lt 10000000 ]; then
-    curl -fL "$MODEL_URL" -o "$MODEL_DIR/$MODEL_NAME"
+    curl -fL --retry 5 --retry-delay 2 "$MODEL_URL" -o "$MODEL_DIR/$MODEL_NAME"
 fi
 if [ ! -s "$MODEL_DIR/$MODEL_NAME.json" ] || [ "$(stat -c%s "$MODEL_DIR/$MODEL_NAME.json")" -lt 1000 ]; then
-    curl -fL "$CONFIG_URL" -o "$MODEL_DIR/$MODEL_NAME.json"
+    curl -fL --retry 5 --retry-delay 2 "$CONFIG_URL" -o "$MODEL_DIR/$MODEL_NAME.json"
 fi
 
 echo "Model size: $(ls -lh "$MODEL_DIR/$MODEL_NAME" | awk '{print $5}')"
