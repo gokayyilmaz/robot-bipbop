@@ -14,14 +14,16 @@ from typing import Iterable
 log = logging.getLogger("bipbop.tts")
 
 # Subtle, warm robot filter keeping Turkish 100% intelligible for 4-year-olds
+# IMPORTANT: resample to 44100 Hz FIRST so asetrate doesn't speed up 24kHz edge-tts / 22.05kHz piper!
 ROBOT_FILTER = (
-    "asetrate=44100*1.06,"
     "aresample=44100,"
-    "atempo=0.9434,"
-    "flanger=delay=2:depth=1.2:regen=8:width=35:speed=3.5,"
+    "asetrate=44100*1.05,"
+    "aresample=44100,"
+    "atempo=0.88,"
+    "flanger=delay=1.8:depth=0.9:regen=6:width=25:speed=3,"
     "volume=1.18"
 )
-CLEAN_FILTER = "volume=1.15"
+CLEAN_FILTER = "aresample=44100,atempo=0.92,volume=1.15"
 
 
 class TTSEngine:
@@ -41,7 +43,7 @@ class TTSEngine:
 
     def _cache_key(self, text: str, robot_effect: bool) -> str:
         norm = " ".join(text.strip().split())
-        raw = f"{norm}|{self.voice}|robot={int(robot_effect)}|v1"
+        raw = f"{norm}|{self.voice}|robot={int(robot_effect)}|v2"
         return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:24]
 
     def cache_path(self, text: str, robot_effect: bool) -> Path:
@@ -109,7 +111,7 @@ class TTSEngine:
                 mp3_path = Path(tf.name)
             try:
                 async def _run() -> None:
-                    communicate = edge_tts.Communicate(text=text, voice=self.voice, rate="-4%")
+                    communicate = edge_tts.Communicate(text=text, voice=self.voice, rate="-8%")
                     await communicate.save(str(mp3_path))
 
                 asyncio.run(asyncio.wait_for(_run(), timeout=15.0))

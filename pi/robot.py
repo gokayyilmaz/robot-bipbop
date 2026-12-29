@@ -192,15 +192,21 @@ class BipBopRobot:
         if not cmd_id or cmd_id == self.last_command_id:
             return
         ts = cmd.get("ts")
-        if not allow_stale and isinstance(ts, (int, float)):
-            age_s = time.time() - (ts / 1000.0 if ts > 1e11 else ts)
-            if age_s > 30.0:
+        lat_ms: int | None = None
+        if isinstance(ts, (int, float)):
+            ts_s = ts / 1000.0 if ts > 1e11 else ts
+            age_s = time.time() - ts_s
+            lat_ms = int(age_s * 1000)
+            if not allow_stale and age_s > 30.0:
                 log.info("Ignoring stale command %s (age=%.1fs)", cmd_id, age_s)
                 self.last_command_id = cmd_id
                 return
         self.last_command_id = cmd_id
-        # Stop command jumps the queue and interrupts immediately
-        if cmd.get("type") == "stop":
+        ctype = cmd.get("type", "")
+        log.info("Received command: %s (%s) lat_ms=%s", ctype, cmd_id, lat_ms)
+
+        # Instant commands bypass audio queue
+        if ctype == "stop":
             self.audio.stop()
             self.face.set_idle()
             while not self.cmd_queue.empty():
@@ -208,8 +214,21 @@ class BipBopRobot:
                     self.cmd_queue.get_nowait()
                 except queue.Empty:
                     break
-            self._publish_status()
+            self._publish_status_async()
             return
+        if ctype == "face":
+            expr = str(cmd.get("expression", "happy"))
+            dur = float(cmd.get("duration", 4.5))
+            self.face.show_expression(expr, duration=dur)
+            return
+        if ctype == "volume":
+            val = cmd.get("value", 65)
+            threading.Thread(
+                target=lambda: (self.audio.set_volume(int(val)), self._publish_status_async()),
+                daemon=True,
+            ).start()
+            return
+
         self.cmd_queue.put(cmd)
 
     def _precache_from_presets(self, presets: Any) -> None:
@@ -287,7 +306,7 @@ class BipBopRobot:
                     event_name = ""
                     data_lines: list[str] = []
                     first_put = True
-                    for raw_line in resp.iter_lines(decode_unicode=True):
+                    for raw_line in resp.iter_lines(chunk_size=1, decode_unicode=True):
                         if self.stop_event.is_set():
                             break
                         if raw_line is None:
