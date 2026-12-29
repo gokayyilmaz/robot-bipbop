@@ -8,5 +8,5 @@
   "sfx_dir": "/home/gokay/robot-bipbop/sfx",
   "model_dir": "/home/gokay/robot-bipbop/models",
   "piper_model": "tr_TR-dfki-medium.onnx",
-  "startup_announcement": "Bip bop! Merhaba, ben hazırım!"
+  "startup_announcement": "Merhaba çocuklar, ben Bipbop"
 }

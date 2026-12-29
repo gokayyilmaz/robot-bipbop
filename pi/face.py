@@ -52,7 +52,7 @@ class FaceController:
     def __init__(self, rotation: int = 0) -> None:
         self._lock = threading.Lock()
         self._stop_event = threading.Event()
-        self._state = "booting"
+        self._state = "sleeping"
         self._expression = "happy"
         self._expression_until = 0.0
         self._talk_envelope: list[float] = []
@@ -60,6 +60,8 @@ class FaceController:
         self._talk_fps = 15.0
         self._talk_after_expr: str | None = None
         self._ready_until = 0.0
+        self._wake_start = 0.0
+        self._wake_until = 0.0
 
         self._next_blink = time.monotonic() + random.uniform(2.5, 4.5)
         self._blink_until = 0.0
@@ -93,14 +95,24 @@ class FaceController:
             except Exception:
                 pass
 
-    def set_booting(self) -> None:
+    def set_sleeping(self) -> None:
         with self._lock:
-            self._state = "booting"
+            self._state = "sleeping"
+
+    def set_booting(self) -> None:
+        self.set_sleeping()
 
     def set_idle(self) -> None:
         with self._lock:
             self._state = "idle"
             self._talk_envelope = []
+
+    def show_waking(self, duration: float = 2.0) -> None:
+        with self._lock:
+            now = time.monotonic()
+            self._state = "waking"
+            self._wake_start = now
+            self._wake_until = now + max(0.8, duration)
 
     def show_ready(self, duration: float = 1.6) -> None:
         with self._lock:
@@ -166,12 +178,17 @@ class FaceController:
             if state == "ready" and now >= ready_until:
                 self._state = "idle"
                 state = "idle"
+            elif state == "waking" and now >= self._wake_until:
+                self._state = "idle"
+                state = "idle"
             elif state == "expression" and now >= expr_until:
                 self._state = "idle"
                 state = "idle"
 
-        if state == "booting":
-            return self._render_booting(now)
+        if state in ("sleeping", "booting"):
+            return self._render_sleeping(now)
+        if state == "waking":
+            return self._render_waking(now, self._wake_start, self._wake_until)
         if state == "ready":
             return self._render_ready()
         if state == "talking":
@@ -184,6 +201,91 @@ class FaceController:
         if state == "expression":
             return self._render_expression(expr, now)
         return self._render_idle(now)
+
+    def _render_sleeping(self, now: float) -> list[RGB]:
+        grid = _blank()
+        # Gentle breathing intensity (~2.5s cycle)
+        breath = 0.65 + 0.35 * (0.5 + 0.5 * __import__("math").sin(now * 2.5))
+        eye = (int(BLUE[0] * breath), int(BLUE[1] * breath), int(BLUE[2] * breath))
+        mouth = (int(PURPLE[0] * breath), int(PURPLE[1] * breath), int(PURPLE[2] * breath))
+
+        # Peaceful closed eyes
+        for x in (1, 2, 5, 6):
+            _set(grid, x, 3, eye)
+        # Small breathing mouth
+        if breath > 0.80:
+            _set(grid, 3, 5, mouth)
+            _set(grid, 4, 5, mouth)
+            _set(grid, 3, 6, mouth)
+            _set(grid, 4, 6, mouth)
+        else:
+            _set(grid, 3, 5, mouth)
+            _set(grid, 4, 5, mouth)
+
+        # Floating Z dots drifting up in top-right corner
+        z_phase = int(now * 1.6) % 4
+        if z_phase == 0:
+            _set(grid, 5, 2, YELLOW)
+        elif z_phase == 1:
+            _set(grid, 6, 1, YELLOW)
+            _set(grid, 5, 2, (120, 100, 20))
+        elif z_phase == 2:
+            _set(grid, 7, 0, WHITE)
+            _set(grid, 6, 1, YELLOW)
+        else:
+            _set(grid, 7, 0, (120, 125, 140))
+        return grid
+
+    def _render_waking(self, now: float, start: float, end: float) -> list[RGB]:
+        grid = _blank()
+        elapsed = max(0.0, now - start)
+        total = max(0.8, end - start)
+        p = elapsed / total
+
+        if p < 0.22:
+            # Closed eyes beginning to stir
+            for x in (1, 2, 5, 6):
+                _set(grid, x, 3, CYAN)
+            _set(grid, 3, 5, PURPLE)
+            _set(grid, 4, 5, PURPLE)
+        elif p < 0.48:
+            # Half-open sleepy eyes
+            for x in (1, 2, 5, 6):
+                _set(grid, x, 2, BLUE)
+                _set(grid, x, 3, CYAN)
+            _set(grid, 3, 5, GREEN)
+            _set(grid, 4, 5, GREEN)
+        elif p < 0.75:
+            # Wide-open bright eyes with white sparkle!
+            for x in (1, 2, 5, 6):
+                _set(grid, x, 1, CYAN)
+                _set(grid, x, 2, CYAN)
+                _set(grid, x, 3, CYAN)
+            _set(grid, 1, 1, WHITE)
+            _set(grid, 5, 1, WHITE)
+            # Growing smile
+            _set(grid, 2, 5, GREEN)
+            _set(grid, 3, 6, GREEN)
+            _set(grid, 4, 6, GREEN)
+            _set(grid, 5, 5, GREEN)
+        else:
+            # Happy blink then cheerful smile
+            if p < 0.85:
+                for x in (1, 2, 5, 6):
+                    _set(grid, x, 2, CYAN)
+            else:
+                for x in (1, 2, 5, 6):
+                    _set(grid, x, 1, CYAN)
+                    _set(grid, x, 2, CYAN)
+                _set(grid, 1, 1, WHITE)
+                _set(grid, 5, 1, WHITE)
+            _set(grid, 1, 5, GREEN)
+            _set(grid, 2, 5, GREEN)
+            _set(grid, 3, 6, YELLOW)
+            _set(grid, 4, 6, YELLOW)
+            _set(grid, 5, 5, GREEN)
+            _set(grid, 6, 5, GREEN)
+        return grid
 
     def _render_booting(self, now: float) -> list[RGB]:
         ring = [

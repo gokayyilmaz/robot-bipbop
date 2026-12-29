@@ -58,9 +58,9 @@ class BipBopRobot:
         self.firebase_connected = False
         self.last_engine = ""
 
-        # Initialize hardware and engines
+        # Initialize hardware and engines — start with sleeping face until BT + hotspot are ready
         self.face = FaceController(rotation=int(config.get("sense_rotation", 0)))
-        self.face.set_booting()
+        self.face.set_sleeping()
 
         self.sfx_paths = ensure_sfx_files(config.get("sfx_dir", str(Path.home() / "robot-bipbop" / "sfx")))
         self.audio = AudioManager(
@@ -329,30 +329,45 @@ class BipBopRobot:
                     self.stop_event.wait(backoff)
                     backoff = min(backoff * 2.0, 20.0)
 
-    def _startup_announce(self) -> None:
-        self.face.show_ready(duration=1.8)
-        msg = str(self.config.get("startup_announcement", "")).strip()
-        if not msg:
+    def _wait_and_wake(self) -> None:
+        log.info("Sleeping until both Bluetooth speaker and Firebase are connected...")
+        while not self.stop_event.is_set():
+            if not self.audio.bt_connected:
+                self.audio.ensure_bt_connected()
+            if self.audio.bt_connected and self.firebase_connected:
+                break
+            self.stop_event.wait(2.0)
+
+        if self.stop_event.is_set():
             return
-        self.cmd_queue.put({
-            "id": f"startup-{int(time.time())}",
-            "type": "speak",
-            "text": msg,
-            "robot_effect": True,
-            "intro_beep": True,
-            "expression": "happy",
-        })
+
+        log.info("Both Bluetooth speaker and Firebase are ready — waking up!")
+        self.face.show_waking(duration=2.0)
+        if self.stop_event.wait(1.6):
+            return
+
+        msg = str(self.config.get("startup_announcement", "Merhaba çocuklar, ben Bipbop")).strip()
+        if msg:
+            self.cmd_queue.put({
+                "id": f"startup-{int(time.time())}",
+                "type": "speak",
+                "text": msg,
+                "robot_effect": True,
+                "intro_beep": True,
+                "expression": "happy",
+            })
 
     def run(self) -> None:
-        self.audio.ensure_bt_connected()
-        self.audio.start_background(on_status_change=self._publish_status)
+        # Start sleeping face immediately; connect BT + Firebase in parallel
+        self.audio.start_background(on_status_change=self._publish_status_async)
 
         t_worker = threading.Thread(target=self._worker_loop, name="cmd-worker", daemon=True)
         t_hb = threading.Thread(target=self._heartbeat_loop, name="status-heartbeat", daemon=True)
+        t_wake = threading.Thread(target=self._wait_and_wake, name="wake-watcher", daemon=True)
         t_worker.start()
         t_hb.start()
+        t_wake.start()
 
-        self._startup_announce()
         self._stream_loop()
 
     def shutdown(self) -> None:
