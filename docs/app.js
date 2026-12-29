@@ -36,7 +36,9 @@ const els = {
   app: $("app"),
   piPill: $("pi-status-pill"),
   btPill: $("bt-status-pill"),
+  sleepingPill: $("sleeping-pill"),
   speakingPill: $("speaking-pill"),
+  alertBanner: $("alert-banner"),
   speakingIcon: $("speaking-icon"),
   volSlider: $("volume-slider"),
   volLabel: $("vol-label"),
@@ -96,7 +98,8 @@ async function sendCommand(payload) {
 function renderStatus() {
   const now = Date.now();
   const s = lastStatus;
-  const fresh = s && s.online === true && now - (s.updated_at || 0) < 35000;
+  // Pi sends heartbeat every 5s; mark offline quickly if silent for >12s
+  const fresh = s && s.online === true && now - (s.updated_at || 0) < 12000;
 
   if (fresh) {
     els.piPill.className = "pill pill-online";
@@ -118,9 +121,25 @@ function renderStatus() {
     els.btPill.textContent = "🔊 BT Bekleniyor";
   }
 
-  const speaking = fresh && s.speaking === true;
+  const asleep = !fresh || !s.bt_connected || s.asleep === true;
+  const speaking = fresh && s.speaking === true && !asleep;
   els.speakingPill.classList.toggle("hidden", !speaking);
+  els.sleepingPill.classList.toggle("hidden", !fresh || !asleep);
   els.speakingIcon.classList.toggle("bounce", speaking);
+
+  // Instant clear alert banner for connection problems
+  if (!fresh) {
+    els.alertBanner.className = "alert-banner";
+    els.alertBanner.textContent =
+      "⚠️ Bağlantı kesildi — Pi çevrimdışı (hotspot / internet kontrol et). Robot uykuya geçti.";
+  } else if (!s.bt_connected) {
+    els.alertBanner.className = "alert-banner alert-warn";
+    els.alertBanner.textContent =
+      "⚠️ Bluetooth hoparlör koptu — robot uykuda, yeniden bağlanmayı deniyor.";
+  } else {
+    els.alertBanner.className = "alert-banner hidden";
+    els.alertBanner.textContent = "";
+  }
 
   if (fresh && typeof s.volume === "number" && document.activeElement !== els.volSlider) {
     els.volSlider.value = String(s.volume);
@@ -252,7 +271,7 @@ function startApp(verifiedHash) {
     })
   );
 
-  statusCheckTimer = setInterval(renderStatus, 5000);
+  statusCheckTimer = setInterval(renderStatus, 1000);
 }
 
 async function tryUnlock(rawPin, silent = false) {

@@ -216,11 +216,15 @@ class AudioManager:
                 self._speaking = False
 
     def _bt_watchdog_loop(self) -> None:
-        while not self._stop_event.wait(20.0):
+        last_reconnect_attempt = 0.0
+        while not self._stop_event.wait(4.0):
             prev = (self.bt_connected, self.bt_battery)
             connected, _ = self.refresh_bt_status()
             if not connected:
-                self.ensure_bt_connected()
+                now = time.monotonic()
+                if now - last_reconnect_attempt >= 15.0:
+                    last_reconnect_attempt = now
+                    self.ensure_bt_connected()
             else:
                 self.set_default_bt_sink()
             curr = (self.bt_connected, self.bt_battery)

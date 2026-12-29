@@ -56,6 +56,8 @@ class BipBopRobot:
         self.cmd_queue: queue.Queue[dict[str, Any]] = queue.Queue()
         self.status_lock = threading.Lock()
         self.firebase_connected = False
+        self.is_awake = False
+        self.has_announced = False
         self.last_engine = ""
 
         # Initialize hardware and engines — start with sleeping face until BT + hotspot are ready
@@ -79,6 +81,7 @@ class BipBopRobot:
             "online": True,
             "bt_connected": self.audio.bt_connected,
             "bt_battery": self.audio.bt_battery,
+            "asleep": not self.is_awake,
             "speaking": self.audio.is_speaking,
             "volume": self.audio.volume,
             "robot_effect": bool(self.settings.get("robot_effect", True)),
@@ -88,15 +91,18 @@ class BipBopRobot:
         }
         with self.status_lock:
             try:
-                requests.put(f"{self.base_url}/status.json", json=payload, timeout=6.0)
+                requests.put(f"{self.base_url}/status.json", json=payload, timeout=3.5)
+                self.firebase_connected = True
             except Exception as exc:
-                log.debug("Failed to publish status: %s", exc)
+                if self.firebase_connected:
+                    log.warning("Firebase status heartbeat failed — marking disconnected: %s", exc)
+                self.firebase_connected = False
 
     def _publish_status_async(self) -> None:
         threading.Thread(target=self._publish_status, daemon=True).start()
 
     def _heartbeat_loop(self) -> None:
-        while not self.stop_event.wait(15.0):
+        while not self.stop_event.wait(5.0):
             self._publish_status()
 
     def _worker_loop(self) -> None:
@@ -329,33 +335,55 @@ class BipBopRobot:
                     self.stop_event.wait(backoff)
                     backoff = min(backoff * 2.0, 20.0)
 
-    def _wait_and_wake(self) -> None:
+    def _connection_monitor_loop(self) -> None:
         log.info("Sleeping until both Bluetooth speaker and Firebase are connected...")
+        # Initial fast BT check
+        if not self.audio.bt_connected:
+            self.audio.ensure_bt_connected()
+
         while not self.stop_event.is_set():
-            if not self.audio.bt_connected:
-                self.audio.ensure_bt_connected()
-            if self.audio.bt_connected and self.firebase_connected:
-                break
+            ready_now = bool(self.audio.bt_connected and self.firebase_connected)
+
+            if self.is_awake and not ready_now:
+                reason = []
+                if not self.audio.bt_connected:
+                    reason.append("bluetooth")
+                if not self.firebase_connected:
+                    reason.append("hotspot/firebase")
+                log.warning("Connection lost (%s) — going to sleep!", ", ".join(reason))
+                self.is_awake = False
+                if not self.audio.bt_connected:
+                    self.audio.stop()
+                self.face.set_sleeping()
+                self._publish_status_async()
+
+            elif not self.is_awake and ready_now:
+                log.info("Both Bluetooth speaker and Firebase are ready — waking up!")
+                self.is_awake = True
+                self.face.show_waking(duration=2.0)
+                self._publish_status_async()
+                if self.stop_event.wait(1.6):
+                    return
+                if not self.has_announced:
+                    self.has_announced = True
+                    msg = str(self.config.get("startup_announcement", "Merhaba çocuklar, ben Bipbop")).strip()
+                    if msg:
+                        self.cmd_queue.put({
+                            "id": f"startup-{int(time.time())}",
+                            "type": "speak",
+                            "text": msg,
+                            "robot_effect": True,
+                            "intro_beep": True,
+                            "expression": "happy",
+                        })
+                elif self.sfx_paths.get("intro_beep"):
+                    self.cmd_queue.put({
+                        "id": f"rewake-{int(time.time())}",
+                        "type": "sfx",
+                        "name": "intro_beep",
+                    })
+
             self.stop_event.wait(2.0)
-
-        if self.stop_event.is_set():
-            return
-
-        log.info("Both Bluetooth speaker and Firebase are ready — waking up!")
-        self.face.show_waking(duration=2.0)
-        if self.stop_event.wait(1.6):
-            return
-
-        msg = str(self.config.get("startup_announcement", "Merhaba çocuklar, ben Bipbop")).strip()
-        if msg:
-            self.cmd_queue.put({
-                "id": f"startup-{int(time.time())}",
-                "type": "speak",
-                "text": msg,
-                "robot_effect": True,
-                "intro_beep": True,
-                "expression": "happy",
-            })
 
     def run(self) -> None:
         # Start sleeping face immediately; connect BT + Firebase in parallel
@@ -363,10 +391,10 @@ class BipBopRobot:
 
         t_worker = threading.Thread(target=self._worker_loop, name="cmd-worker", daemon=True)
         t_hb = threading.Thread(target=self._heartbeat_loop, name="status-heartbeat", daemon=True)
-        t_wake = threading.Thread(target=self._wait_and_wake, name="wake-watcher", daemon=True)
+        t_mon = threading.Thread(target=self._connection_monitor_loop, name="conn-monitor", daemon=True)
         t_worker.start()
         t_hb.start()
-        t_wake.start()
+        t_mon.start()
 
         self._stream_loop()
 
