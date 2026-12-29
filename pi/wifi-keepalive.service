@@ -1,0 +1,13 @@
+[Unit]
+Description=Keep wlan0 connected to gokay-iphone (retry every 5s)
+After=NetworkManager.service
+Wants=NetworkManager.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/wifi-keepalive.sh gokay-iphone
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

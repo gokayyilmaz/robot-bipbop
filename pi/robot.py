@@ -333,7 +333,7 @@ class BipBopRobot:
                 if not self.stop_event.is_set():
                     log.warning("Stream disconnected (%s). Reconnecting in %.1fs...", exc, backoff)
                     self.stop_event.wait(backoff)
-                    backoff = min(backoff * 2.0, 20.0)
+                    backoff = min(backoff * 2.0, 5.0)
 
     def _connection_monitor_loop(self) -> None:
         log.info("Sleeping until both Bluetooth speaker and Firebase are connected...")
